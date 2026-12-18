@@ -161,7 +161,7 @@ C2PA nasıl saklanır:
 | Kapsayıcı | Manifest nerede durur |
 |---|---|
 | MP4 / MOV / M4A | kullanıcı türü `d8fec3d6-1b0e-483c-9297-5828877ec481` olan, en üst düzeyde bir `uuid` kutusu (Flow/Veo dosyalarında `ftyp`'nin hemen arkasındadır) |
-| MP3 | bir JUMBF manifest deposu taşıyan bir ID3v2 çerçevesi (GEOB) |
+| MP3 | bir JUMBF manifest deposu taşıyan bir ID3v2 `GEOB` çerçevesi (MIME `application/c2pa`) |
 | hepsi | `63327061-0011-0010-8000-00AA00389B71` ("c2pa") türünde bir JUMBF açıklama kutusu `jumd` |
 
 Medya klasörünü tara (yalnız okur, yalnız işaretlenen dosyaları yazar):
@@ -174,12 +174,19 @@ python3 scripts/c2pa_scan.py "/path/to/project/media" > c2pa_report.tsv
 
 ```text
 C2PA	mp4-uuid	/path/to/project/media/clips/shot_010.mp4
-C2PA	jumbf	/path/to/project/media/voice/dialogue_01.mp3
+C2PA	id3-geob	/path/to/project/media/voice/dialogue_01.mp3
 # scanned=382 c2pa=… maybe=0 clean=… errors=0
 ```
 
-`MAYBE` satırları, yalnız gevşek bir bayt deseninin eşleştiği anlamına gelir (büyük
-sıkıştırılmış dosyalarda yanlış alarm olabilir). `--strict` bunları gizler.
+Tarayıcı dosyanın **yapısını** okur. MP4/MOV'da en üst düzey kutuları tek tek
+gezer, MP3'te ID3 etiketini çözümler. Sıkıştırılmış ses/görüntü verisinin içinde
+hiç arama yapmaz, çünkü orada her bayt deseni tesadüfen çıkabilir. Gerçek bir
+projede, `c2pa`/`jumb` için ham bayt araması 341 temiz remux'tan 1'ini yanlışlıkla
+işaretledi. `MAYBE` satırları yalnız başka biçimlerde (WAV, görseller…) ve yalnız
+gevşek bir bayt deseni eşleştiğinde çıkar. `--strict` bunları gizler.
+
+Yalnız **dışa aktardığın sekansta kullanılan** kaynakları düzeltmen gerekir.
+Sadece kutularda (bin) duran C2PA'lı dosyalar bileşen (ingredient) sayılmaz.
 
 İstersen başka nedenleri elemek için tek bir dosyayı klasik yolla da incele:
 
@@ -212,6 +219,17 @@ Bundan ne çıkıyor:
 - Content Credentials'ı sen kendin istersen, hiç bileşen olmasa bile imzalayıcı
   takılır (3. satır). Hata imzalayıcıda, yapay zekâ dosyalarında değil.
 - **İkisi birden** gerekir: C2PA'sız kaynaklar **ve** işaretsiz onay kutusu (4. satır).
+
+**Tam bir filmde saha doğrulaması** (Premiere Pro 27.0.1, macOS, 21 dakikalık
+4K zaman çizelgesi):
+- **Önce:** özgün kaynaklar, kutu işaretli. Günlük
+  `hasCRInfo=1 … ingredients=226` gösterdi ve `validated ingredient 225 of 226`
+  satırından sonra durdu.
+- **Sonra:** 341 kaynak remux edildi ve md5 ile doğrulandı, proje kopyası
+  yeniden bağlandı, kutu işaretsiz. Günlük `hasCRInfo=0 crInfoProcessed=1
+  ingredients=0` gösterdi, ardından `Exporter finished in 430.889 seconds.
+  Result code: 0` (H.264 3840×2160, 24p, donanım kodlayıcı). 645 klibin hepsi
+  özgün sekansla aynıydı.
 
 <a id="workaround-step-by-step"></a>
 ## Adım adım geçici çözüm
@@ -247,8 +265,8 @@ Aşağıdaki adımların hiçbiri özgün medyanı ya da projeni değiştirmez v
    silinmez. `OK` ile başlayan satırlar bütün denetimlerden geçmiştir.
 4. **Projenin bir kopyasını oluştur** (örneğin `MyFilm_noC2PA.prproj`) ve Premiere'de
    **kopyayı** aç.
-5. Proje dosyasını düzenleyerek değil, **Premiere'in kendi Link Media özelliğiyle
-   relink et**. Proje **kopyasında**:
+5. **Kopyayı yeniden bağla (relink).** Az klip varsa Premiere'in kendi Link Media
+   özelliğini kullan. Proje **kopyasında**:
    1. Project (Proje) panelinde etkilenen klipleri seç (`mirror_log.tsv` içindeki
       dosya adları) → sağ tık → **Make Offline…** (çevrimdışı yap) →
       **"Media Files Remain on Disk"** (medya dosyaları diskte kalsın) seçeneğini seç.
@@ -257,19 +275,45 @@ Aşağıdaki adımların hiçbiri özgün medyanı ya da projeni değiştirmez v
       `MEDIA_ROOT_noC2PA` içindeki aynı dosyaya git → **OK**.
       "Relink others automatically" (diğerlerini otomatik yeniden bağla) işaretli kalsın:
       Premiere geri kalanları ada ve göreli klasöre göre bulur.
-   `.prproj` XML'ini betikle yamamak yerine Link Media'yı öneriyoruz. Böylece
-   Premiere'in kendi medya önbelleği ve meta verileri tutarlı kalır. Ne yaptığını da
-   görebilirsin.
+   Link Media, Premiere'in önbelleğe aldığı C2PA durumunu kendisinin yenilemesini
+   sağlar. Ne yaptığını da görebilirsin.
+
+   **Büyük projeler (yüzlerce klip): proje dosyasının bir kopyasını yeniden yaz.**
+   Birkaç dosya için Link Media yeterli. Yüzlerce dosya için `.prproj`
+   **kopyasını** bir betikle yeniden yazmak daha hızlı. Bu yöntem 21 dakikalık
+   4K bir filmde (341 kaynak) sahada denendi. `.prproj` gzip ile sıkıştırılmış
+   bir XML dosyasıdır. Her `<Media>` öğesi kendi dosyasının C2PA durumunu
+   önbellekte tutar. Bu yüzden **yalnız yolları değiştirmek yetmez**: Premiere
+   klibi imzalı saymaya devam eder. C2PA'sız kopyasına bağladığın her medya
+   öğesi için:
+   - `ActualMediaFilePath`, `FilePath` ve `RelativePath` alanlarını yeni dosyaya çevir;
+   - `ContentCredentialsInfo` ve `CCManifestLocation` alanlarını kaldır;
+   - `CCFileModTime` alanını yeni dosyanın değiştirilme zamanına ayarla
+     (mikrosaniye cinsinden: Unix zamanı × 1.000.000).
+
+   Yeni içe aktarılmış temiz bir klip tam olarak böyle görünür: CC alanları yok,
+   `CCFileModTime` = dosyanın değiştirilme zamanı. Özgün projeye asla dokunma;
+   1. adımdaki yedeği sakla. Bu repoyu okumuş bir yapay zekâ asistanı betiği
+   senin için yazabilir. Her değişikliği raporlamasını ve sonucu doğrulamasını
+   (6. adım) iste.
 6. **Zaman çizelgesini kontrol et**: çevrimdışı medya yok, klip sayısı aynı, süre aynı.
-   Birkaç kesmeyi özgün projeyle karşılaştırarak gözden geçir.
-7. **File → Export → Media** (Dosya → Dışa Aktar → Medya) ile **dışa aktar**.
+   Birkaç kesmeyi özgün projeyle karşılaştırarak gözden geçir. Proje dosyasını
+   betikle yeniden yazdıysan iki projeyi klip klip karşılaştır (iz, giriş/çıkış
+   noktaları, kaynak adı). Bütün klipler aynı olmalı.
+7. **Dışa aktarmadan önce ön ayarı (preset) kontrol et.** Özel ön ayarlarda ses
+   bazen kapalı olur. O zaman dışa aktarma özeti "Audio: No audio available"
+   (ses yok) der, günlükte de `Audio export is set to 0` yazar. Çözünürlüğü ve
+   kare hızını da kontrol et.
+8. **File → Export → Media** (Dosya → Dışa Aktar → Medya) ile **dışa aktar**.
    **"Apply Content Credentials preferences at export" seçeneğinin işaretsiz** olduğundan
    emin ol (dışa aktarma ayarlarında, General / Content Credentials (Genel / İçerik
-   Kimlik Bilgileri) bölümünde).
-8. Dışa aktarılan dosyada birkaç MP3 diyalog klibinin **dudak senkronunu kontrol et**.
+   Kimlik Bilgileri) bölümünde). Günlükte artık `PrepareContentCredentials:
+   hasCRInfo=0 crInfoProcessed=1 ingredients=0` ve ardından `Exporter finished …
+   Result code: 0` görmelisin.
+9. Dışa aktarılan dosyada birkaç MP3 diyalog klibinin **dudak senkronunu kontrol et**.
    MP3 remux'u ID3 ve Xing/LAME bilgi başlıklarını yeniden yazar. Bizim testlerimizde
    akışlar md5 olarak aynıydı, ama kısa bir dinleme pek zaman almaz.
-9. Özgün dosyaları ve özgün projeyi sakla. Adobe çalışan bir düzeltme yayınlayınca
+10. Özgün dosyaları ve özgün projeyi sakla. Adobe çalışan bir düzeltme yayınlayınca
    onlara geri dön.
 
 <a id="myths-we-ruled-out"></a>
@@ -357,7 +401,7 @@ gizlemek için bir araç ya da rehber **değildir**. Kullanmadan önce lütfen b
 
 | Betik | Ne yapar | Yazar mı? |
 |---|---|---|
-| `scripts/c2pa_scan.py` | C2PA taşıyan medya dosyalarını listeler (MP4 `uuid` kutusu / JUMBF / anahtar sözcük yedeği). `--help` | asla |
+| `scripts/c2pa_scan.py` | C2PA taşıyan medya dosyalarını yapıya bakarak listeler: MP4 `uuid` kutusu, MP3 ID3 `GEOB` çerçevesi, diğer biçimlerde JUMBF. `--help` | asla |
 | `scripts/premiere_log_check.py` | Premiere'in trace log'undaki her dışa aktarma denemesini sınıflar (HANG / FINISHED). Dosya yollarını yazmaz. `--help` | asla |
 | `scripts/c2pa_mirror.sh` | macOS/Linux: kayıpsız, C2PA'sız aynalama; md5 ile doğrulanır, asla üzerine yazmaz, asla silmez. `--help`, `--dry-run` | yalnız DST içinde yeni dosyalar |
 | `scripts/c2pa_mirror.ps1` | Aynalamanın Windows PowerShell sürümü. **Test edilmedi.** `Get-Help .\c2pa_mirror.ps1`, `-DryRun` | yalnız DST içinde yeni dosyalar |

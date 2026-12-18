@@ -55,13 +55,23 @@ How to help:
    file paths). Only if the signature above matches, continue. Otherwise say
    it is probably a different problem.
 2. **Find affected sources** (C2PA scan, e.g. the `c2pa_scan.py` script from
-   the premiere-c2pa-export-freeze repository; as a rough check without it,
-   `grep -c -a c2pa FILE` prints a non-zero count for most affected files).
+   the premiere-c2pa-export-freeze repository). Without it, check the structure
+   rather than grepping raw bytes: an MP4 is affected only if it has a top-level
+   `uuid` box with user type d8fec3d61b0e483c92975828877ec481; an MP3 only if
+   its ID3v2 tag has a GEOB frame holding a C2PA manifest. A raw byte search
+   for "c2pa" can hit inside compressed media data (false positive). Only
+   sources used in the exported sequence matter.
 3. **Workaround, never destructive:** back up the .prproj; create C2PA-free
    stream-copy copies in a NEW folder (never overwrite, never delete, never
    touch originals); verify md5 of streams; open a COPY of the project; relink
    with Premiere's Make Offline ("Media Files Remain on Disk" — never the
-   delete option) → Link Media; export with "Apply Content Credentials
+   delete option) → Link Media. For large projects, rewrite a COPY of the
+   .prproj (gzip XML) by script instead: per relinked <Media> item set
+   ActualMediaFilePath / FilePath / RelativePath to the new file, remove
+   ContentCredentialsInfo and CCManifestLocation, and set CCFileModTime to the
+   new file's mtime in microseconds (paths alone are not enough: Premiere
+   caches the C2PA state); then compare both projects clip by clip. Check
+   the export preset has audio on. Export with "Apply Content Credentials
    preferences at export" unchecked; spot-check lip sync on a few MP3 dialogue
    clips.
 4. **Do not recommend re-encoding**, sample-rate or frame-rate conversion for

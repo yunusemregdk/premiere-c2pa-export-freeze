@@ -6,6 +6,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
+### Added
+- Relinking large projects: a scripted rewrite of a project **copy**. Each
+  `<Media>` element caches C2PA state (`ContentCredentialsInfo`,
+  `CCManifestLocation`, `CCFileModTime`), so changing the paths alone is not
+  enough. Field-tested on a 21-minute 4K film with 341 sources and 645 clips.
+- Field confirmation on a full film: 226 ingredients hung; after the
+  workaround the export finished in 431 s, result code 0.
+- Pre-export check: custom presets can have audio off ("Audio: No audio
+  available" / `Audio export is set to 0`).
+- Note that C2PA files sitting only in bins are not ingredients.
+
+### Changed
+- `c2pa_scan.py` reads file structure: it walks the MP4 boxes and parses the
+  MP3 ID3 tag, and never searches compressed A/V data. This fixes a false
+  positive: 1 of 341 clean remuxes was reported as MAYBE. MP3 detection
+  accepts the real-world GEOB MIME type `application/c2pa`.
+- The chat prompt no longer suggests `grep -a c2pa` as a rough check.
+
 ## [0.1.0] - 2026-12-18
 
 ### Added

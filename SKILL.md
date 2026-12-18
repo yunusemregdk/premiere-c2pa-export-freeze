@@ -71,8 +71,13 @@ opening a "New log signature" issue with the sanitized excerpt.
 python3 scripts/c2pa_scan.py "/path/to/media"        # read-only
 ```
 
-`C2PA` lines = strong evidence (MP4 `uuid` box `d8fec3d61b0e483c92975828877ec481`,
-or JUMBF `jumd` of type c2pa). `MAYBE` = keyword only.
+`C2PA` lines = strong evidence: an MP4 top-level `uuid` box
+`d8fec3d61b0e483c92975828877ec481` (`mp4-uuid`), an MP3 ID3 `GEOB` frame
+(`id3-geob`), or a JUMBF `jumd` of type c2pa (`jumbf`). The scanner parses the
+structure and never searches compressed A/V data. Never use a raw byte grep for
+`c2pa`/`jumb` as proof: it can give false positives inside `mdat`. `MAYBE` (other
+formats, keyword only) is weak. Only sources used in the exported sequence
+matter; C2PA files sitting only in bins are not ingredients.
 
 ## Step 3 — Prove it with one clip (optional but recommended)
 
@@ -101,14 +106,31 @@ finish in seconds. Expected matrix:
    - MP4/MOV/M4A: `-map 0 -c copy -map_metadata -1 -movflags +faststart`
    - MP3: `-map 0:a -c copy -map_metadata -1 -id3v2_version 0`
 3. Duplicate the project file; open the **copy**.
-4. Relink in Premiere: select the affected clips → Make Offline →
-   **"Media Files Remain on Disk"** (never the delete option) → Link Media →
-   locate the first file under `DST` → "Relink others automatically".
-   Prefer this over scripting changes to the `.prproj` XML.
+4. Relink the **copy**, one of two ways:
+   - **Few clips:** in Premiere, select the affected clips → Make Offline →
+     **"Media Files Remain on Disk"** (never the delete option) → Link Media →
+     locate the first file under `DST` → "Relink others automatically".
+   - **Many clips (recommended for large projects, field-tested on 341
+     sources):** rewrite the project **copy** by script. The `.prproj` file is
+     gzip XML. Each `<Media>` element caches C2PA state, so **paths alone are
+     not enough**. For each relinked item:
+     1. set `ActualMediaFilePath`, `FilePath` and `RelativePath` to the new file;
+     2. remove `ContentCredentialsInfo` and `CCManifestLocation`;
+     3. set `CCFileModTime` to the new file's mtime × 1e6 (microseconds).
+
+     That matches a freshly imported clean clip. Print every change, and
+     never touch the original project.
 5. Verify: no offline media, same duration and clip count as the original.
-6. Export with "Apply Content Credentials preferences at export" **unchecked**.
-7. Spot-check lip sync on a few MP3 dialogue clips.
-8. Keep originals; return to them once Adobe's fix works (Premiere Pro Beta
+   After a scripted rewrite, compare both projects clip by clip (track,
+   in/out, source); all clips must match.
+6. Check the export preset: audio on (otherwise you get "Audio: No audio
+   available" and the log line `Audio export is set to 0`), resolution, frame
+   rate.
+7. Export with "Apply Content Credentials preferences at export" **unchecked**.
+   Expect `hasCRInfo=0 crInfoProcessed=1 ingredients=0` → `Exporter finished …
+   Result code: 0` in the log.
+8. Spot-check lip sync on a few MP3 dialogue clips.
+9. Keep originals; return to them once Adobe's fix works (Premiere Pro Beta
    27.1.66 / AME Beta 27.1.65 are cited by Adobe as a *potential* fix —
    unverified).
 

@@ -154,7 +154,7 @@ How C2PA is stored:
 | Container | Where the manifest lives |
 |---|---|
 | MP4 / MOV / M4A | a top-level `uuid` box with user type `d8fec3d6-1b0e-483c-9297-5828877ec481` (in Flow/Veo files it sits right after `ftyp`) |
-| MP3 | an ID3v2 frame (GEOB) holding a JUMBF manifest store |
+| MP3 | an ID3v2 `GEOB` frame (MIME `application/c2pa`) holding a JUMBF manifest store |
 | any | a JUMBF description box `jumd` of type `63327061-0011-0010-8000-00AA00389B71` ("c2pa") |
 
 Scan your media folder (read-only, prints only flagged files):
@@ -167,12 +167,19 @@ Example output:
 
 ```text
 C2PA	mp4-uuid	/path/to/project/media/clips/shot_010.mp4
-C2PA	jumbf	/path/to/project/media/voice/dialogue_01.mp3
+C2PA	id3-geob	/path/to/project/media/voice/dialogue_01.mp3
 # scanned=382 c2pa=… maybe=0 clean=… errors=0
 ```
 
-`MAYBE` lines mean only a loose byte pattern matched (possible false positive
-in big compressed files); `--strict` hides them.
+The scanner reads the file **structure**: for MP4/MOV it walks the top-level
+boxes, for MP3 it parses the ID3 tag. It never searches the compressed
+audio/video data, because any byte pattern can occur there by chance. (A raw
+byte search for `c2pa`/`jumb` flagged 1 of 341 clean remuxes in a real
+project.) `MAYBE` lines only appear for other formats (WAV, images…), when
+nothing but a loose byte pattern matched; `--strict` hides them.
+
+You only need to fix sources that are **used in the sequence you export**.
+C2PA files that only sit in bins are not counted as ingredients.
 
 Optionally also X-ray one file the classic way, to rule out other causes:
 
@@ -202,6 +209,17 @@ What this tells us:
 - If you ask for Content Credentials yourself, the signer hangs even with zero
   ingredients (row 3). The bug is in the signer, not in the AI files.
 - You need **both**: C2PA-free sources **and** the checkbox unchecked (row 4).
+
+**Field confirmation on a full film** (Premiere Pro 27.0.1, macOS, 21-minute
+4K timeline):
+- **Before:** original sources, box checked. The log showed
+  `hasCRInfo=1 … ingredients=226` and stopped after
+  `validated ingredient 225 of 226`.
+- **After:** 341 sources remuxed and md5-verified, project copy relinked,
+  box unchecked. The log showed `hasCRInfo=0 crInfoProcessed=1 ingredients=0`,
+  then `Exporter finished in 430.889 seconds. Result code: 0` (H.264
+  3840×2160, 24p, hardware encoder). All 645 clips matched the original
+  sequence.
 
 ## Workaround, step by step
 
@@ -246,18 +264,43 @@ Nothing below modifies or deletes your original media or project.
       same file inside `MEDIA_ROOT_noC2PA` → **OK**. Keep
       "Relink others automatically" checked: Premiere finds the rest by name
       and relative folder.
-   We recommend Link Media over patching the `.prproj` XML by script: it keeps
-   Premiere's own media cache and metadata consistent, and you can see what
-   it did.
+   Link Media lets Premiere refresh its own cached C2PA state, and you can see
+   what it did.
+   **Large projects (hundreds of clips): rewrite a copy of the project file.**
+   Link Media is fine for a handful of files; for hundreds, rewriting a
+   **copy** of the `.prproj` by script is faster and was field-tested on a
+   21-minute 4K film (341 sources). A `.prproj` is gzip-compressed XML. Each
+   `<Media>` element caches the C2PA state of its file, so **changing only
+   the paths is not enough**: Premiere keeps treating the clip as signed. For
+   every media item you relink to its C2PA-free copy:
+   - rewrite `ActualMediaFilePath`, `FilePath` and `RelativePath` to the new file;
+   - remove `ContentCredentialsInfo` and `CCManifestLocation`;
+   - set `CCFileModTime` to the new file's modification time in microseconds
+     (Unix time × 1,000,000).
+
+   That is exactly what a freshly imported clean clip looks like: no CC tags,
+   `CCFileModTime` = file mtime. Never edit the original project; keep the
+   backup from step 1. An AI assistant that has read this repository can write
+   the script for you. Ask it to report every change and to verify the result
+   (step 6).
 6. **Check the timeline**: no offline media, same clip count, same duration,
-   spot-check a few cuts against the original project.
-7. **Export** with **File → Export → Media**, and make sure
+   spot-check a few cuts against the original project. With a scripted
+   rewrite, compare both projects clip by clip (track, in/out points, source
+   name); every clip must match.
+7. **Before you export, check the preset.** Custom presets sometimes have audio
+   switched off: the export summary then says "Audio: No audio available" and
+   the log says `Audio export is set to 0`. Also check the resolution and frame
+   rate.
+8. **Export** with **File → Export → Media**, and make sure
    **"Apply Content Credentials preferences at export" is unchecked**
-   (in the export settings, General / Content Credentials section).
-8. **Spot-check lip sync** on a few MP3 dialogue clips in the exported file.
+   (in the export settings, General / Content Credentials section). In the
+   log you should now see `PrepareContentCredentials: hasCRInfo=0
+   crInfoProcessed=1 ingredients=0`, followed by `Exporter finished … Result
+   code: 0`.
+9. **Spot-check lip sync** on a few MP3 dialogue clips in the exported file.
    The MP3 remux rewrites the ID3 and Xing/LAME info headers; streams were
    md5-identical in our tests, but a quick listen costs little.
-9. Keep the originals and the original project. When Adobe ships a working
+10. Keep the originals and the original project. When Adobe ships a working
    fix, go back to them.
 
 ## Myths we ruled out
@@ -338,7 +381,7 @@ tool or a guide for hiding AI use. Please read this before using it.
 
 | Script | What it does | Writes? |
 |---|---|---|
-| `scripts/c2pa_scan.py` | Lists media files that carry C2PA (MP4 `uuid` box / JUMBF / keyword fallback). `--help` | never |
+| `scripts/c2pa_scan.py` | Lists media files that carry C2PA, by structure: MP4 `uuid` box, MP3 ID3 `GEOB` frame, JUMBF for other formats. `--help` | never |
 | `scripts/premiere_log_check.py` | Classifies each export attempt in Premiere's trace log (HANG / FINISHED). Does not print file paths. `--help` | never |
 | `scripts/c2pa_mirror.sh` | macOS/Linux: lossless C2PA-free mirror, md5-verified, never overwrites, never deletes. `--help`, `--dry-run` | only new files in DST |
 | `scripts/c2pa_mirror.ps1` | Windows PowerShell port of the mirror. **Untested.** `Get-Help .\c2pa_mirror.ps1`, `-DryRun` | only new files in DST |
