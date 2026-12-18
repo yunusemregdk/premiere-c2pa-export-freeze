@@ -1,0 +1,65 @@
+name: Version report
+description: Tell us whether the freeze and/or the workaround happens in your app version / OS
+title: "[report] <app> <version> on <OS>: <hangs | works | workaround works>"
+labels: ["version-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Results get collected in `docs/version-reports.md`. Please **remove personal data** before posting.
+  - type: input
+    id: app
+    attributes:
+      label: App and exact version
+      placeholder: "Premiere Pro (Beta) 27.1.66 / Media Encoder 27.0.1"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and hardware
+      placeholder: "Windows 11, NVIDIA RTX / macOS 27, M3"
+    validations:
+      required: true
+  - type: input
+    id: generators
+    attributes:
+      label: AI generators / source types on the timeline
+      placeholder: "Google Flow (Veo) MP4, ElevenLabs MP3"
+    validations:
+      required: true
+  - type: dropdown
+    id: original
+    attributes:
+      label: Export with the ORIGINAL (C2PA) media
+      options: ["hangs at Validating ingredients", "works", "not tested"]
+    validations:
+      required: true
+  - type: dropdown
+    id: workaround
+    attributes:
+      label: Export after the C2PA-free remux + checkbox unchecked
+      options: ["works", "still hangs", "not tested"]
+    validations:
+      required: true
+  - type: dropdown
+    id: script
+    attributes:
+      label: Which mirror script did you use?
+      options: ["c2pa_mirror.sh (macOS/Linux)", "c2pa_mirror.ps1 (Windows, untested port)", "manual ffmpeg commands", "none"]
+  - type: textarea
+    id: checker
+    attributes:
+      label: Output of `python3 scripts/premiere_log_check.py --last 3`
+      render: text
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes (lip sync OK? errors from the scripts? anything else)
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed personal names and file paths from everything above.
+          required: true

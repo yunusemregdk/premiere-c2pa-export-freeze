@@ -1,0 +1,35 @@
+Log file created: Fri Jan 01 09:00:00 2027
+-------------------------------------------
+Ticks = 653644      <1001> <ConsoleView> <5> Log file created at "/path/to/logs/Premiere Pro Log.txt"
+Ticks = 791763      <1001> <ContentCredential> <10> PrepareContentCredentials: reached start of method
+Ticks = 791763      <1001> <ContentCredential> <8> PrepareContentCredentials: hasCRInfo=1 crInfoProcessed=1 ingredients=2 mProcessingItems=0
+Ticks = 791763      <1001> <ContentCredential> <10> PrepareContentCredentials: reached end of method
+Ticks = 791764      <1002> <ContentAuthenticityCache> <8> GetCachedEntryForFile Success: /path/to/project/media/voice/dialogue_01.mp3
+Ticks = 791764      <1002> <ContentCredential> <8> PrepareContentCredentials: validated ingredient 1 of 2
+Ticks = 791764      <1003> <ContentAuthenticityCache> <8> GetCachedEntryForFile Success: /path/to/project/media/clips/shot_010.mp4
+Ticks = 791764      <1003> <ContentCredential> <8> PrepareContentCredentials: validated ingredient 2 of 2
+Ticks = 791766      <1003> <EncoderHost> <6> Mediacore Exporter with output sequence is created.
+Ticks = 791767      <1003> <ExporterMPEG4> <6> SavePrevious, w= 3840, h= 2160, fps = 24
+Ticks = 791772      <1003> <ContentCredential> <10> PrepareContentCredentialsForInPlaceSigning: reached start of method
+Ticks = 791772      <1003> <ContentCredential> <10> FinishReadingContentCredentials: reached start of method
+Ticks = 791772      <1003> <ContentCredential> <10> FinishReadingContentCredentials: reached end of method
+Ticks = 791774      <1003> <ContentAuthenticity> <7> Begin - GetPlaceholderManifest
+Ticks = 885427      <1001> <EncoderHost> <6> ExporterModule: H.264 Duration: 00:00:01:01 Width: 3840 Height: 2160 FrameRate: 24 PAR: 1 AudioSampleRate: 48000
+Ticks = 885435      <1001> <EncoderHost> <6> Encoder destroyed.
+Ticks = 2521947      <1001> <ContentCredential> <10> PrepareContentCredentials: reached start of method
+Ticks = 2521947      <1001> <ContentCredential> <8> PrepareContentCredentials: hasCRInfo=0 crInfoProcessed=1 ingredients=0 mProcessingItems=0
+Ticks = 2521947      <1001> <ContentCredential> <10> PrepareContentCredentials: reached end of method
+Ticks = 2522027      <1004> <EncoderHost> <6> Mediacore Exporter with output sequence is created.
+Ticks = 2522028      <1004> <ContentCredential> <10> PrepareContentCredentialsForInPlaceSigning: reached start of method
+Ticks = 2522028      <1004> <ContentAuthenticity> <7> Begin - GetPlaceholderManifest
+Ticks = 2554828      <1001> <EncoderHost> <6> Encoder destroyed.
+Ticks = 2574978      <1001> <ContentCredential> <10> PrepareContentCredentials: reached start of method
+Ticks = 2574978      <1001> <ContentCredential> <8> PrepareContentCredentials: hasCRInfo=0 crInfoProcessed=1 ingredients=0 mProcessingItems=0
+Ticks = 2574978      <1001> <ContentCredential> <10> PrepareContentCredentials: reached end of method
+Ticks = 2574980      <1005> <EncoderHost> <6> Mediacore Exporter with output sequence is created.
+Ticks = 2574986      <1005> <ContentCredential> <10> PrepareContentCredentialsForInPlaceSigning: reached start of method
+Ticks = 2574986      <1005> <ContentCredential> <10> FinishReadingContentCredentials: reached end of method
+Ticks = 2574986      <1005> <EncoderHost> <6> Mediacore Exporter has been started.
+Ticks = 2576241      <1006> <H26xCodec> <1> Time taken for; video =613 audio=0 mux=115
+Ticks = 2576242      <1006> <ExporterHost::BeginThreadExport> <5> Exporter finished in : 1.25474 seconds. Result code: 0 Destination:/path/to/exports/test_export.mp4
+Ticks = 2576250      <1007> <EncoderHost> <6> Encoder destroyed.

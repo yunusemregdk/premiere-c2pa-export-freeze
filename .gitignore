@@ -1,0 +1,25 @@
+# Never commit media, projects or real logs (they can contain personal paths).
+*.mp4
+*.mov
+*.m4v
+*.m4a
+*.mp3
+*.wav
+*.aif
+*.aiff
+*.prproj
+*.partial.*
+Premiere Pro Log.txt
+*_report.tsv
+mirror_log.tsv
+
+# OS / editor noise
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+__pycache__/
+*.pyc
+.venv/
+.idea/
+.vscode/
