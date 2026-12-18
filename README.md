@@ -1,3 +1,5 @@
+**English** · [Türkçe](README.tr.md)
+
 # Premiere Pro export freezes on AI media ("Validating ingredients 100%") — C2PA / Content Credentials
 
 **Symptom:** Adobe Premiere Pro or Media Encoder export sits at
