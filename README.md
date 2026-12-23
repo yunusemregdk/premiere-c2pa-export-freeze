@@ -174,7 +174,7 @@ C2PA	id3-geob	/path/to/project/media/voice/dialogue_01.mp3
 The scanner reads the file **structure**: for MP4/MOV it walks the top-level
 boxes, for MP3 it parses the ID3 tag. It never searches the compressed
 audio/video data, because any byte pattern can occur there by chance. (A raw
-byte search for `c2pa`/`jumb` flagged 1 of 341 clean remuxes in a real
+byte search for `c2pa`/`jumb` flagged 1 of 340 clean remuxes in a real
 project.) `MAYBE` lines only appear for other formats (WAV, images…), when
 nothing but a loose byte pattern matched; `--strict` hides them.
 
@@ -215,7 +215,7 @@ What this tells us:
 - **Before:** original sources, box checked. The log showed
   `hasCRInfo=1 … ingredients=226` and stopped after
   `validated ingredient 225 of 226`.
-- **After:** 341 sources remuxed and md5-verified, project copy relinked,
+- **After:** 340 sources remuxed and md5-verified, project copy relinked,
   box unchecked. The log showed `hasCRInfo=0 crInfoProcessed=1 ingredients=0`,
   then `Exporter finished in 430.889 seconds. Result code: 0` (H.264
   3840×2160, 24p, hardware encoder). All 645 clips matched the original
@@ -266,27 +266,44 @@ Nothing below modifies or deletes your original media or project.
       and relative folder.
    Link Media lets Premiere refresh its own cached C2PA state, and you can see
    what it did.
+
    **Large projects (hundreds of clips): rewrite a copy of the project file.**
-   Link Media is fine for a handful of files; for hundreds, rewriting a
-   **copy** of the `.prproj` by script is faster and was field-tested on a
-   21-minute 4K film (341 sources). A `.prproj` is gzip-compressed XML. Each
+   Link Media is fine for a handful of files. For hundreds, use
+   `prproj_relink.py`. Skip step 4 (the script makes the copy itself), save and
+   close the project in Premiere, then run:
+
+   ```bash
+   python3 scripts/prproj_relink.py --dry-run MyFilm.prproj MEDIA_ROOT MEDIA_ROOT_noC2PA   # look first
+   python3 scripts/prproj_relink.py           MyFilm.prproj MEDIA_ROOT MEDIA_ROOT_noC2PA
+   ```
+
+   It writes `MyFilm_noC2PA.prproj` next to the original, never overwrites a
+   file, and stops without writing if a copy still carries C2PA or if anything
+   other than the media links would change. Open the new project and go on
+   with step 6. `NOCOPY` lines are C2PA files without a copy; they matter only
+   if the exported sequence uses them.
+
+   What it changes, and why: a `.prproj` is gzip-compressed XML, and each
    `<Media>` element caches the C2PA state of its file, so **changing only
    the paths is not enough**: Premiere keeps treating the clip as signed. For
-   every media item you relink to its C2PA-free copy:
+   every media item that has a C2PA-free copy, the script will:
    - rewrite `ActualMediaFilePath`, `FilePath` and `RelativePath` to the new file;
    - remove `ContentCredentialsInfo` and `CCManifestLocation`;
    - set `CCFileModTime` to the new file's modification time in microseconds
-     (Unix time × 1,000,000).
+     (whole Unix seconds × 1,000,000).
 
    That is exactly what a freshly imported clean clip looks like: no CC tags,
-   `CCFileModTime` = file mtime. Never edit the original project; keep the
-   backup from step 1. An AI assistant that has read this repository can write
-   the script for you. Ask it to report every change and to verify the result
-   (step 6).
+   `CCFileModTime` = file mtime. Several media items can point to the same
+   file, and all of them have to change.
+
+   **How far this is tested:** this method was used on the 21-minute 4K film
+   above. The script was written afterwards. Run on a copy of that film's
+   project, it produced the same links, C2PA fields and timestamps for all 441
+   affected media items as the project that exported successfully. The
+   script's own output has not been opened in Premiere yet, so do step 6
+   carefully. Windows: untested.
 6. **Check the timeline**: no offline media, same clip count, same duration,
-   spot-check a few cuts against the original project. With a scripted
-   rewrite, compare both projects clip by clip (track, in/out points, source
-   name); every clip must match.
+   spot-check a few cuts against the original project.
 7. **Before you export, check the preset.** Custom presets sometimes have audio
    switched off: the export summary then says "Audio: No audio available" and
    the log says `Audio export is set to 0`. Also check the resolution and frame
@@ -384,6 +401,7 @@ tool or a guide for hiding AI use. Please read this before using it.
 | `scripts/c2pa_scan.py` | Lists media files that carry C2PA, by structure: MP4 `uuid` box, MP3 ID3 `GEOB` frame, JUMBF for other formats. `--help` | never |
 | `scripts/premiere_log_check.py` | Classifies each export attempt in Premiere's trace log (HANG / FINISHED). Does not print file paths. `--help` | never |
 | `scripts/c2pa_mirror.sh` | macOS/Linux: lossless C2PA-free mirror, md5-verified, never overwrites, never deletes. `--help`, `--dry-run` | only new files in DST |
+| `scripts/prproj_relink.py` | Writes a new project file that points at the C2PA-free copies and drops the cached C2PA state. `--help`, `--dry-run` | only one new `.prproj` |
 | `scripts/c2pa_mirror.ps1` | Windows PowerShell port of the mirror. **Untested.** `Get-Help .\c2pa_mirror.ps1`, `-DryRun` | only new files in DST |
 
 Requirements: Python 3.8+ (standard library only), `ffmpeg` and `ffprobe`

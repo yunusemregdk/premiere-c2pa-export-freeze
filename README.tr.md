@@ -181,7 +181,7 @@ C2PA	id3-geob	/path/to/project/media/voice/dialogue_01.mp3
 Tarayıcı dosyanın **yapısını** okur. MP4/MOV'da en üst düzey kutuları tek tek
 gezer, MP3'te ID3 etiketini çözümler. Sıkıştırılmış ses/görüntü verisinin içinde
 hiç arama yapmaz, çünkü orada her bayt deseni tesadüfen çıkabilir. Gerçek bir
-projede, `c2pa`/`jumb` için ham bayt araması 341 temiz remux'tan 1'ini yanlışlıkla
+projede, `c2pa`/`jumb` için ham bayt araması 340 temiz remux'tan 1'ini yanlışlıkla
 işaretledi. `MAYBE` satırları yalnız başka biçimlerde (WAV, görseller…) ve yalnız
 gevşek bir bayt deseni eşleştiğinde çıkar. `--strict` bunları gizler.
 
@@ -225,7 +225,7 @@ Bundan ne çıkıyor:
 - **Önce:** özgün kaynaklar, kutu işaretli. Günlük
   `hasCRInfo=1 … ingredients=226` gösterdi ve `validated ingredient 225 of 226`
   satırından sonra durdu.
-- **Sonra:** 341 kaynak remux edildi ve md5 ile doğrulandı, proje kopyası
+- **Sonra:** 340 kaynak remux edildi ve md5 ile doğrulandı, proje kopyası
   yeniden bağlandı, kutu işaretsiz. Günlük `hasCRInfo=0 crInfoProcessed=1
   ingredients=0` gösterdi, ardından `Exporter finished in 430.889 seconds.
   Result code: 0` (H.264 3840×2160, 24p, donanım kodlayıcı). 645 klibin hepsi
@@ -279,27 +279,44 @@ Aşağıdaki adımların hiçbiri özgün medyanı ya da projeni değiştirmez v
    sağlar. Ne yaptığını da görebilirsin.
 
    **Büyük projeler (yüzlerce klip): proje dosyasının bir kopyasını yeniden yaz.**
-   Birkaç dosya için Link Media yeterli. Yüzlerce dosya için `.prproj`
-   **kopyasını** bir betikle yeniden yazmak daha hızlı. Bu yöntem 21 dakikalık
-   4K bir filmde (341 kaynak) sahada denendi. `.prproj` gzip ile sıkıştırılmış
-   bir XML dosyasıdır. Her `<Media>` öğesi kendi dosyasının C2PA durumunu
+   Birkaç dosya için Link Media yeterli. Yüzlerce dosya için `prproj_relink.py`
+   betiğini kullan. 4. adımı atla (kopyayı betik kendisi oluşturur), projeyi
+   Premiere'de kaydedip kapat, sonra çalıştır:
+
+   ```bash
+   python3 scripts/prproj_relink.py --dry-run MyFilm.prproj MEDIA_ROOT MEDIA_ROOT_noC2PA   # look first
+   python3 scripts/prproj_relink.py           MyFilm.prproj MEDIA_ROOT MEDIA_ROOT_noC2PA
+   ```
+
+   İlk satır yalnız ne yapılacağını gösterir (önce bak). Betik, özgün projenin
+   yanına `MyFilm_noC2PA.prproj` dosyasını yazar ve hiçbir dosyanın üzerine
+   yazmaz. Bir kopyada hâlâ C2PA varsa ya da medya bağlantıları dışında bir şey
+   değişecekse hiçbir şey yazmadan durur. Yeni projeyi aç ve 6. adımdan devam
+   et. `NOCOPY` satırları, kopyası olmayan C2PA'lı dosyalardır. Yalnız dışa
+   aktardığın sekansta kullanılıyorlarsa önemlidir.
+
+   Neyi, neden değiştiriyor: `.prproj` gzip ile sıkıştırılmış bir XML
+   dosyasıdır. Her `<Media>` öğesi kendi dosyasının C2PA durumunu
    önbellekte tutar. Bu yüzden **yalnız yolları değiştirmek yetmez**: Premiere
-   klibi imzalı saymaya devam eder. C2PA'sız kopyasına bağladığın her medya
-   öğesi için:
-   - `ActualMediaFilePath`, `FilePath` ve `RelativePath` alanlarını yeni dosyaya çevir;
-   - `ContentCredentialsInfo` ve `CCManifestLocation` alanlarını kaldır;
-   - `CCFileModTime` alanını yeni dosyanın değiştirilme zamanına ayarla
-     (mikrosaniye cinsinden: Unix zamanı × 1.000.000).
+   klibi imzalı saymaya devam eder. Betik, C2PA'sız kopyası olan her medya
+   öğesinde şunları yapar:
+   - `ActualMediaFilePath`, `FilePath` ve `RelativePath` alanlarını yeni dosyaya çevirir;
+   - `ContentCredentialsInfo` ve `CCManifestLocation` alanlarını kaldırır;
+   - `CCFileModTime` alanını yeni dosyanın değiştirilme zamanına ayarlar
+     (mikrosaniye cinsinden: tam saniye olarak Unix zamanı × 1.000.000).
 
    Yeni içe aktarılmış temiz bir klip tam olarak böyle görünür: CC alanları yok,
-   `CCFileModTime` = dosyanın değiştirilme zamanı. Özgün projeye asla dokunma;
-   1. adımdaki yedeği sakla. Bu repoyu okumuş bir yapay zekâ asistanı betiği
-   senin için yazabilir. Her değişikliği raporlamasını ve sonucu doğrulamasını
-   (6. adım) iste.
+   `CCFileModTime` = dosyanın değiştirilme zamanı. Aynı dosyaya birden fazla
+   medya öğesi bağlı olabilir; hepsinin değişmesi gerekir.
+
+   **Ne kadar test edildi:** Bu yöntem yukarıdaki 21 dakikalık 4K filmde
+   kullanıldı. Betik sonradan yazıldı. O filmin projesinin bir kopyasında
+   çalıştırıldığında, etkilenen 441 medya öğesinin hepsinde, başarıyla dışa
+   aktarılan projeyle aynı bağlantıları, C2PA alanlarını ve zaman damgalarını
+   üretti. Betiğin kendi çıktısı henüz Premiere'de açılmadı; bu yüzden 6. adımı
+   dikkatle yap. Windows'ta test edilmedi.
 6. **Zaman çizelgesini kontrol et**: çevrimdışı medya yok, klip sayısı aynı, süre aynı.
-   Birkaç kesmeyi özgün projeyle karşılaştırarak gözden geçir. Proje dosyasını
-   betikle yeniden yazdıysan iki projeyi klip klip karşılaştır (iz, giriş/çıkış
-   noktaları, kaynak adı). Bütün klipler aynı olmalı.
+   Birkaç kesmeyi özgün projeyle karşılaştırarak gözden geçir.
 7. **Dışa aktarmadan önce ön ayarı (preset) kontrol et.** Özel ön ayarlarda ses
    bazen kapalı olur. O zaman dışa aktarma özeti "Audio: No audio available"
    (ses yok) der, günlükte de `Audio export is set to 0` yazar. Çözünürlüğü ve
@@ -404,6 +421,7 @@ gizlemek için bir araç ya da rehber **değildir**. Kullanmadan önce lütfen b
 | `scripts/c2pa_scan.py` | C2PA taşıyan medya dosyalarını yapıya bakarak listeler: MP4 `uuid` kutusu, MP3 ID3 `GEOB` çerçevesi, diğer biçimlerde JUMBF. `--help` | asla |
 | `scripts/premiere_log_check.py` | Premiere'in trace log'undaki her dışa aktarma denemesini sınıflar (HANG / FINISHED). Dosya yollarını yazmaz. `--help` | asla |
 | `scripts/c2pa_mirror.sh` | macOS/Linux: kayıpsız, C2PA'sız aynalama; md5 ile doğrulanır, asla üzerine yazmaz, asla silmez. `--help`, `--dry-run` | yalnız DST içinde yeni dosyalar |
+| `scripts/prproj_relink.py` | C2PA'sız kopyalara bağlı yeni bir proje dosyası yazar ve önbellekteki C2PA durumunu kaldırır. `--help`, `--dry-run` | yalnız tek bir yeni `.prproj` |
 | `scripts/c2pa_mirror.ps1` | Aynalamanın Windows PowerShell sürümü. **Test edilmedi.** `Get-Help .\c2pa_mirror.ps1`, `-DryRun` | yalnız DST içinde yeni dosyalar |
 
 Gerekenler: Python 3.8+ (yalnız standart kütüphane), `PATH` üzerinde `ffmpeg` ve

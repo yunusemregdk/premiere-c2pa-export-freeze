@@ -30,6 +30,7 @@ Background and evidence: [`README.md`](README.md).
 | `python3 scripts/premiere_log_check.py [LOG]` | verdict per export attempt | nothing |
 | `python3 scripts/c2pa_scan.py PATH…` | list files with C2PA | nothing |
 | `scripts/c2pa_mirror.sh [--dry-run] SRC DST` | lossless C2PA-free mirror, md5-verified | new files in DST only |
+| `python3 scripts/prproj_relink.py [--dry-run] PROJECT.prproj SRC DST` | Relink a project copy to the mirror | one new `.prproj` only |
 | `scripts/c2pa_mirror.ps1 -SrcRoot … -DstRoot … [-DryRun]` | Windows port (**untested**) | new files in DST only |
 
 ## Working on this repo

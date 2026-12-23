@@ -80,6 +80,9 @@ update `prompts/system-prompt.md` too (it must work without file access).
 # log checker
 python3 scripts/premiere_log_check.py tests/sample_premiere_log.txt   # expects 2x HANG, 1x FINISHED
 
+# project relink (makes its own tiny project)
+python3 tests/test_prproj_relink.py
+
 # scanner + mirror on generated media (no C2PA in these; see below)
 mkdir -p "$TMPDIR/c2pa_test/src"
 ffmpeg -n -f lavfi -i testsrc=d=2:s=320x240:r=24 -f lavfi -i sine=d=2 -shortest \

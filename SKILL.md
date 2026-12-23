@@ -110,19 +110,17 @@ finish in seconds. Expected matrix:
    - **Few clips:** in Premiere, select the affected clips → Make Offline →
      **"Media Files Remain on Disk"** (never the delete option) → Link Media →
      locate the first file under `DST` → "Relink others automatically".
-   - **Many clips (recommended for large projects, field-tested on 341
-     sources):** rewrite the project **copy** by script. The `.prproj` file is
-     gzip XML. Each `<Media>` element caches C2PA state, so **paths alone are
-     not enough**. For each relinked item:
-     1. set `ActualMediaFilePath`, `FilePath` and `RelativePath` to the new file;
-     2. remove `ContentCredentialsInfo` and `CCManifestLocation`;
-     3. set `CCFileModTime` to the new file's mtime × 1e6 (microseconds).
-
-     That matches a freshly imported clean clip. Print every change, and
-     never touch the original project.
+   - **Many clips:** have the user save and close the project, then run
+     `python3 scripts/prproj_relink.py --dry-run PROJECT.prproj SRC DST`, show
+     the result, and run it again without `--dry-run`. It replaces step 3: it
+     writes `PROJECT_noC2PA.prproj` next to the original and changes only the
+     media links. Don't hand-edit the XML: each `<Media>` element caches C2PA
+     state (`ContentCredentialsInfo`, `CCManifestLocation`, `CCFileModTime`),
+     so **changing the paths alone is not enough**. `NOCOPY` = C2PA file
+     without a copy; it matters only if the exported sequence uses it. The
+     method is field-tested; the script's own output has not been opened in
+     Premiere yet, and Windows is untested. Tell the user.
 5. Verify: no offline media, same duration and clip count as the original.
-   After a scripted rewrite, compare both projects clip by clip (track,
-   in/out, source); all clips must match.
 6. Check the export preset: audio on (otherwise you get "Audio: No audio
    available" and the log line `Audio export is set to 0`), resolution, frame
    rate.

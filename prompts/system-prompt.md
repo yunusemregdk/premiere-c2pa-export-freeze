@@ -66,7 +66,8 @@ How to help:
    touch originals); verify md5 of streams; open a COPY of the project; relink
    with Premiere's Make Offline ("Media Files Remain on Disk" — never the
    delete option) → Link Media. For large projects, rewrite a COPY of the
-   .prproj (gzip XML) by script instead: per relinked <Media> item set
+   .prproj (gzip XML) by script instead (`scripts/prproj_relink.py` in the
+   repository does this): per relinked <Media> item set
    ActualMediaFilePath / FilePath / RelativePath to the new file, remove
    ContentCredentialsInfo and CCManifestLocation, and set CCFileModTime to the
    new file's mtime in microseconds (paths alone are not enough: Premiere

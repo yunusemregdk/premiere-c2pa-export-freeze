@@ -6,13 +6,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+### Added
+- `scripts/prproj_relink.py`: writes a new project file linked to the C2PA-free
+  copies and drops the cached C2PA state. Has `--dry-run`, never overwrites,
+  and refuses if a copy still carries C2PA or if anything but the media links
+  would change. Checked against the project of the full-film export: all 441
+  affected media items match.
+- `tests/test_prproj_relink.py`.
+
+### Fixed
+- The number of remuxed sources in the full-film test is 340, not 341.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added
 - Relinking large projects: a scripted rewrite of a project **copy**. Each
   `<Media>` element caches C2PA state (`ContentCredentialsInfo`,
   `CCManifestLocation`, `CCFileModTime`), so changing the paths alone is not
-  enough. Field-tested on a 21-minute 4K film with 341 sources and 645 clips.
+  enough. Field-tested on a 21-minute 4K film with 340 sources and 645 clips.
 - Field confirmation on a full film: 226 ingredients hung; after the
   workaround the export finished in 431 s, result code 0.
 - Pre-export check: custom presets can have audio off ("Audio: No audio
@@ -22,7 +35,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 ### Changed
 - `c2pa_scan.py` reads file structure: it walks the MP4 boxes and parses the
   MP3 ID3 tag, and never searches compressed A/V data. This fixes a false
-  positive: 1 of 341 clean remuxes was reported as MAYBE. MP3 detection
+  positive: 1 of 340 clean remuxes was reported as MAYBE. MP3 detection
   accepts the real-world GEOB MIME type `application/c2pa`.
 - The chat prompt no longer suggests `grep -a c2pa` as a rough check.
 
